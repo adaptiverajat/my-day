@@ -67,17 +67,9 @@
   vertical-align: middle;
 }
 
-.lectures-table tr:hover {
-  background: #f8fafc;
-}
-
-.lectures-table tr.completed-row {
-  background: #f0fdf4;
-}
-
-.lectures-table tr.completed-row:hover {
-  background: #dcfce7;
-}
+.lectures-table tr:hover { background: #f8fafc; }
+.lectures-table tr.completed-row { background: #f0fdf4; }
+.lectures-table tr.completed-row:hover { background: #dcfce7; }
 
 /* Columns */
 .col-checkbox {
@@ -126,13 +118,16 @@
 }
 
 .col-schedule {
-  width: 95px;
+  width: 75px;
   white-space: nowrap;
+  text-align: center;
+  padding-left: 4px;
+  padding-right: 4px;
 }
 
 .col-actions {
-  width: 135px;
-  min-width: 120px;
+  width: 150px;
+  min-width: 150px;
   text-align: right;
   white-space: nowrap;
 }
@@ -141,6 +136,6 @@
   display: inline-flex;
   align-items: center;
   justify-content: flex-end;
-  gap: 4px;
+  gap: 6px;
   white-space: nowrap;
 }
