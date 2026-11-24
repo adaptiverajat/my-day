@@ -126,11 +126,21 @@
 }
 
 .col-schedule {
-  width: 130px;
+  width: 95px;
   white-space: nowrap;
 }
 
 .col-actions {
-  width: 110px;
+  width: 135px;
+  min-width: 120px;
   text-align: right;
+  white-space: nowrap;
+}
+
+.action-buttons-group {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  white-space: nowrap;
 }

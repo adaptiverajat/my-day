@@ -96,30 +96,32 @@ export default function LectureTableRow({
         </span>
       </td>
       <td className="col-actions">
-        <button
-          type="button"
-          className="action-btn-sm"
-          title="View / edit transcript"
-          onClick={() => onOpenTranscript(lec)}
-        >
-          📝
-        </button>
-        <button
-          type="button"
-          className="action-btn-sm"
-          title="Edit lecture"
-          onClick={() => onEdit(lec)}
-        >
-          ✏️
-        </button>
-        <button
-          type="button"
-          className="action-btn-sm delete"
-          title="Delete lecture"
-          onClick={() => onDelete(lec.id, lec.title)}
-        >
-          🗑️
-        </button>
+        <div className="action-buttons-group">
+          <button
+            type="button"
+            className="action-btn-sm"
+            title="View / edit transcript"
+            onClick={() => onOpenTranscript(lec)}
+          >
+            📝
+          </button>
+          <button
+            type="button"
+            className="action-btn-sm"
+            title="Edit lecture"
+            onClick={() => onEdit(lec)}
+          >
+            ✏️
+          </button>
+          <button
+            type="button"
+            className="action-btn-sm delete"
+            title="Delete lecture"
+            onClick={() => onDelete(lec.id, lec.title)}
+          >
+            🗑️
+          </button>
+        </div>
       </td>
     </tr>
   );
