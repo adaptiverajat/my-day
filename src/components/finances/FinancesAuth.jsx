@@ -2,6 +2,7 @@ import React from 'react';
 import AppLogoMenu from '../AppLogoMenu';
 import FinancesPasswordRetrieval from './FinancesPasswordRetrieval';
 import FinancesLoginForm from './FinancesLoginForm';
+import '../../styles/financesAuth.css';
 
 export default function FinancesAuth({
   isPasswordRetrieval,

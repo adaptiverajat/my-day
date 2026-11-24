@@ -1,0 +1,58 @@
+.btn-smart-remove {
+  background: #dc3545;
+  color: white;
+  border: none;
+  padding: 8px 16px;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 13px;
+  white-space: nowrap;
+  transition: background 0.3s ease;
+}
+
+.btn-smart-remove:hover {
+  background: #c82333;
+}
+
+.smart-remove-hint {
+  margin-top: 8px;
+  font-size: 11px;
+  color: #856404;
+  font-style: italic;
+}
+
+.btn-remove-expense:hover {
+  background: #a71d2a;
+}
+
+.btn-add-expense {
+  background: #4caf50;
+  color: white;
+  border: none;
+  padding: 8px 16px;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 13px;
+  transition: background 0.3s ease;
+}
+
+.btn-add-expense:hover {
+  background: #45a049;
+}
+
+.finances-btn {
+  background: #ffffff;
+  color: black;
+  border: 3px solid black;
+  border-radius: 8px;
+  padding: 5px 12px;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 600;
+  margin-left: 8px;
+  transition: background 0.3s ease;
+}
+
+.finances-btn:hover {
+  background: #218838;
+}
