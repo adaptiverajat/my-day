@@ -44,8 +44,11 @@ export function useLectureData() {
   }, []);
 
   const handleToggleStatus = async (id, currentStatus) => {
+    const newStatus = currentStatus === 'completed' ? 'pending' : 'completed';
+    setLectures((prev) =>
+      prev.map((lec) => (lec.id === id ? { ...lec, status: newStatus } : lec))
+    );
     try {
-      const newStatus = currentStatus === 'completed' ? 'pending' : 'completed';
       const response = await fetch(`http://localhost:3001/api/lectures/${id}/status`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
@@ -54,11 +57,14 @@ export function useLectureData() {
       const data = await response.json();
       if (data.success) {
         fetchLectures();
-        showToast(newStatus === 'completed' ? 'Marked as completed!' : 'Marked as pending');
+        showToast(newStatus === 'completed' ? 'Marked as heard!' : 'Marked as pending');
+      } else {
+        fetchLectures();
       }
     } catch (err) {
       console.error('Error updating status:', err);
       alert('Failed to update status: ' + err.message);
+      fetchLectures();
     }
   };
 

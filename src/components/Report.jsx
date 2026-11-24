@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { exportLecturesToExcel } from './lectures/excelLectureHelper';
 import LectureTranscriptPanel from './lectures/LectureTranscriptPanel';
 import LectureHeader from './lectures/LectureHeader';
@@ -40,6 +40,13 @@ export default function Report() {
     setCurrentPlayingLecture(lec);
     setShowTranscriptPanel(true);
   };
+
+  useEffect(() => {
+    if (currentPlayingLecture) {
+      const updated = lectureData.lectures.find((l) => l.id === currentPlayingLecture.id);
+      if (updated && updated.status !== currentPlayingLecture.status) setCurrentPlayingLecture(updated);
+    }
+  }, [lectureData.lectures, currentPlayingLecture]);
 
   return (
     <div className={`lectures-page ${currentPlayingLecture ? 'with-player' : ''}`}>

@@ -22,7 +22,7 @@ const getLecturesWithSummary = async ({ section, year, status, search, directory
     const s = `%${search}%`;
     params.push(s, s, s, s, s);
   }
-  query += ' ORDER BY CAST(section_no AS UNSIGNED) ASC, section_no ASC, id ASC';
+  query += ' ORDER BY (CASE WHEN status = "completed" THEN 1 ELSE 0 END) ASC, CAST(section_no AS UNSIGNED) ASC, section_no ASC, id ASC';
 
   const [rows] = await pool.query(query, params);
   const [allRows] = await pool.query('SELECT status, duration_seconds, section, year FROM lectures');

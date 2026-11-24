@@ -34,6 +34,13 @@ export function useLectureFilters(lectures) {
 
       return true;
     });
+
+    return [...list].sort((a, b) => {
+      const aDone = a.status === 'completed' ? 1 : 0;
+      const bDone = b.status === 'completed' ? 1 : 0;
+      if (aDone !== bDone) return aDone - bDone;
+      return 0;
+    });
   }, [lectures, searchQuery, selectedSection, selectedYear, selectedStatus]);
 
   const groupedSections = useMemo(() => {
@@ -52,6 +59,15 @@ export function useLectureFilters(lectures) {
       groups[secName].lectures.push(lec);
       groups[secName].totalSeconds += lec.duration_seconds || 0;
       if (lec.status === 'completed') groups[secName].completedCount++;
+    });
+
+    Object.values(groups).forEach((g) => {
+      g.lectures.sort((a, b) => {
+        const aDone = a.status === 'completed' ? 1 : 0;
+        const bDone = b.status === 'completed' ? 1 : 0;
+        if (aDone !== bDone) return aDone - bDone;
+        return 0;
+      });
     });
 
     return Object.values(groups).sort((a, b) => {
