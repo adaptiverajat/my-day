@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react'
-import { getDateRange, getCurrentRange } from '../utils/dateUtils'
+import { getDateRange, getCurrentRange, formatDateInputValue } from '../utils/dateUtils'
 
 const API_URL = 'http://localhost:3001/api'
 
@@ -21,17 +21,17 @@ export const useCalendarTasks = (currentDate, currentView, enabled = true) => {
         startDate = range.startDate
         endDate = range.endDate
       } else if (currentView === 'day') {
-        startDate = currentDate.toISOString().split('T')[0]
-        endDate = currentDate.toISOString().split('T')[0]
+        startDate = formatDateInputValue(currentDate)
+        endDate = formatDateInputValue(currentDate)
       } else if (currentView === 'month') {
         const year = currentDate.getFullYear()
         const month = currentDate.getMonth()
-        startDate = new Date(year, month, 1).toISOString().split('T')[0]
-        endDate = new Date(year, month + 1, 0).toISOString().split('T')[0]
+        startDate = formatDateInputValue(new Date(year, month, 1))
+        endDate = formatDateInputValue(new Date(year, month + 1, 0))
       } else if (currentView === 'year') {
         const year = currentDate.getFullYear()
-        startDate = new Date(year, 0, 1).toISOString().split('T')[0]
-        endDate = new Date(year, 11, 31).toISOString().split('T')[0]
+        startDate = formatDateInputValue(new Date(year, 0, 1))
+        endDate = formatDateInputValue(new Date(year, 11, 31))
       }
       
       if (startDate && endDate) {

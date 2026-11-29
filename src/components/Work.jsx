@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import AppLogoMenu from './AppLogoMenu';
+import DigitalClock from './DigitalClock';
 import WorkColumnCard from './work/WorkColumnCard';
 import WorkAddColumnModal from './work/WorkAddColumnModal';
 import { useWorkData } from './work/useWorkData';
@@ -29,6 +30,7 @@ const Work = () => {
       <div className="work-header">
         <AppLogoMenu title="Work" currentScreen="work" />
         <div className="work-header-controls">
+          <DigitalClock />
           <button className="btn-back" onClick={() => navigate('/')}>Back to Calendar</button>
           <button className="btn-add-column" onClick={() => setShowAddColumnModal(true)}>
             + Add Vertical

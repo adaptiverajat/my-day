@@ -1,12 +1,42 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
+
+const FILTERS_STORAGE_KEY = 'lectureFilters';
+
+const loadSavedFilters = () => {
+  try {
+    const raw = localStorage.getItem(FILTERS_STORAGE_KEY);
+    return raw ? JSON.parse(raw) : {};
+  } catch {
+    return {};
+  }
+};
 
 export function useLectureFilters(lectures) {
-  const [searchQuery, setSearchQuery] = useState('');
-  const [selectedSection, setSelectedSection] = useState('ALL');
-  const [selectedYear, setSelectedYear] = useState('ALL');
-  const [selectedStatus, setSelectedStatus] = useState('ALL');
-  const [viewMode, setViewMode] = useState('flat'); // 'flat' | 'grouped'
-  const [collapsedSections, setCollapsedSections] = useState({});
+  const [saved] = useState(loadSavedFilters);
+  const [searchQuery, setSearchQuery] = useState(() => saved.searchQuery ?? '');
+  const [selectedSection, setSelectedSection] = useState(() => saved.selectedSection ?? 'ALL');
+  const [selectedYear, setSelectedYear] = useState(() => saved.selectedYear ?? 'ALL');
+  const [selectedStatus, setSelectedStatus] = useState(() => saved.selectedStatus ?? 'ALL');
+  const [viewMode, setViewMode] = useState(() => saved.viewMode ?? 'flat'); // 'flat' | 'grouped'
+  const [collapsedSections, setCollapsedSections] = useState(() => saved.collapsedSections ?? {});
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(
+        FILTERS_STORAGE_KEY,
+        JSON.stringify({
+          searchQuery,
+          selectedSection,
+          selectedYear,
+          selectedStatus,
+          viewMode,
+          collapsedSections,
+        })
+      );
+    } catch {
+      // Ignore storage errors
+    }
+  }, [searchQuery, selectedSection, selectedYear, selectedStatus, viewMode, collapsedSections]);
 
   const filteredLectures = useMemo(() => {
     return lectures.filter((lec) => {

@@ -21,12 +21,13 @@ export const useTodoItems = (enabled = true) => {
     }
   }
 
-  const addTodoItem = async (title) => {
+  const addTodoItem = async (todoInput) => {
     try {
+      const payload = typeof todoInput === 'string' ? { title: todoInput } : todoInput
       const response = await fetch(`${API_URL}/todo-items`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ title })
+        body: JSON.stringify(payload)
       })
       
       if (response.ok) {

@@ -20,7 +20,8 @@ export default function LectureModalsAndPlayer({
   hasNext,
   hasPrev,
   onToggleTranscript,
-  showTranscriptPanel
+  showTranscriptPanel,
+  autoPlay = true
 }) {
   return (
     <>
@@ -41,6 +42,7 @@ export default function LectureModalsAndPlayer({
         <LectureAudioPlayer
           lecture={currentPlayingLecture}
           audioLocation={audioLocation}
+          autoPlay={autoPlay}
           onClose={onClosePlayer}
           onToggleStatus={onToggleStatus}
           onNext={onNextTrack}

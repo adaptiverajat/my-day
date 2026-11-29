@@ -2,7 +2,6 @@ import React from 'react';
 import TaskModal from '../TaskModal';
 import VoiceInputModal from '../VoiceInputModal';
 import HelpModal from '../HelpModal';
-import ScreensaverModal from '../ScreensaverModal';
 
 export default function CalendarModals({
   showModal,
@@ -14,8 +13,6 @@ export default function CalendarModals({
   secretMode,
   showVoiceInput,
   showHelp,
-  showScreensaver,
-  tasks,
   currentDate,
   onSaveTask,
   onDeleteTask,
@@ -47,12 +44,6 @@ export default function CalendarModals({
       />
 
       {showHelp && <HelpModal onClose={onCloseHelp} />}
-
-      <ScreensaverModal 
-        show={showScreensaver}
-        tasks={tasks}
-        currentDate={currentDate}
-      />
     </>
   );
 }

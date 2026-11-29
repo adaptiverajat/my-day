@@ -38,9 +38,25 @@ async function setupCoreTables(pool) {
       id INT AUTO_INCREMENT PRIMARY KEY,
       title VARCHAR(255) NOT NULL,
       completed BOOLEAN DEFAULT FALSE,
+      todo_date DATE NULL,
+      is_recurring BOOLEAN DEFAULT FALSE,
+      recurrence_type VARCHAR(20) DEFAULT 'none',
+      recurrence_end_date DATE NULL,
       created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
     )
   `);
+
+  const todoCols = [
+    'todo_date DATE NULL',
+    'is_recurring BOOLEAN DEFAULT FALSE',
+    'recurrence_type VARCHAR(20) DEFAULT "none"',
+    'recurrence_end_date DATE NULL'
+  ];
+  for (const col of todoCols) {
+    try {
+      await pool.query(`ALTER TABLE todo_items ADD COLUMN ${col}`);
+    } catch (e) {}
+  }
 
   await pool.query(`
     CREATE TABLE IF NOT EXISTS health_logs (

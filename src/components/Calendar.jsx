@@ -7,7 +7,6 @@ import CalendarViewRouter from './calendar/CalendarViewRouter';
 import CalendarModals from './calendar/CalendarModals';
 import DatabaseStatusBanner from './calendar/DatabaseStatusBanner';
 import { useCalendarNavigation } from './calendar/useCalendarNavigation';
-import { useIdleScreensaver } from './calendar/useIdleScreensaver';
 import { useDatabaseInit } from './calendar/useDatabaseInit';
 import { useCalendarTasks } from '../hooks/useCalendarTasks';
 import { useTodoItems } from '../hooks/useTodoItems';
@@ -35,7 +34,6 @@ export default function Calendar() {
   const timeSlots = useTimeSlots();
   const currentTime = useCurrentTime(() => window.location.reload());
   const navigation = useCalendarNavigation(currentDate, setCurrentDate);
-  const { showScreensaver } = useIdleScreensaver();
 
   const handleDayClick = (date, clickedTime = null) => {
     setSelectedDate(date);
@@ -94,7 +92,15 @@ export default function Calendar() {
         }}
       />
 
-      <TodoList todoItems={todoItems} onAdd={addTodoItem} onToggle={toggleTodoItem} onDelete={deleteTodoItem} onUpdate={updateTodoItem} />
+      <TodoList
+        todoItems={todoItems}
+        currentDate={currentDate}
+        currentView={currentView}
+        onAdd={addTodoItem}
+        onToggle={toggleTodoItem}
+        onDelete={deleteTodoItem}
+        onUpdate={updateTodoItem}
+      />
 
       <CalendarModals
         showModal={showModal}
@@ -106,8 +112,6 @@ export default function Calendar() {
         secretMode={secretMode}
         showVoiceInput={showVoiceInput}
         showHelp={showHelp}
-        showScreensaver={showScreensaver}
-        tasks={tasks}
         currentDate={currentDate}
         onSaveTask={handleSaveTask}
         onDeleteTask={handleDeleteTask}

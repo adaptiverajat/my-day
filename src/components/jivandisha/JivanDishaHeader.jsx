@@ -1,5 +1,6 @@
 import React from 'react'
 import AppLogoMenu from '../AppLogoMenu'
+import DigitalClock from '../DigitalClock'
 import JivanDishaTabs from './JivanDishaTabs'
 import JivanDishaHeaderActions from './JivanDishaHeaderActions'
 
@@ -62,6 +63,8 @@ export default function JivanDishaHeader({
         handleRefreshInvoices={handleRefreshInvoices}
         handleRefreshCollections={handleRefreshCollections}
       />
+
+      <DigitalClock />
 
       <JivanDishaHeaderActions
         mainTab={mainTab}

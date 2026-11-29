@@ -1,6 +1,7 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import AppLogoMenu from '../AppLogoMenu';
+import DigitalClock from '../DigitalClock';
 
 export default function LectureHeader({ summary, isHeaderCollapsed, onToggleCollapse }) {
   const navigate = useNavigate();
@@ -12,6 +13,7 @@ export default function LectureHeader({ summary, isHeaderCollapsed, onToggleColl
         currentScreen="report"
       />
       <div className="lectures-header-controls">
+        <DigitalClock />
         <button
           type="button"
           className="collapse-trigger-btn symbol-only header-toggle"

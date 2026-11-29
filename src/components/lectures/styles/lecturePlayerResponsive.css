@@ -32,6 +32,8 @@
   .player-actions-right {
     order: 3;
     min-width: 100%;
+    align-self: stretch;
+    padding-top: 0;
     justify-content: space-between;
   }
 }

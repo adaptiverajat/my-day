@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import ScreensaverTaskColumn from './ScreensaverTaskColumn';
+import { formatDateInputValue } from '../utils/dateUtils';
 
 const ScreensaverModal = ({ show, tasks, currentDate }) => {
   const [currentTime, setCurrentTime] = useState(new Date());
@@ -16,7 +17,7 @@ const ScreensaverModal = ({ show, tasks, currentDate }) => {
   if (!show) return null;
 
   const getTasksForDay = (date) => {
-    const dateStr = date.toISOString().split('T')[0];
+    const dateStr = formatDateInputValue(date);
     return tasks.filter(task => task.task_date === dateStr && !task.is_hidden);
   };
 

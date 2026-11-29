@@ -61,6 +61,21 @@ const checkDriveStatus = (queryDir) => {
   };
 };
 
+const pipeAudioStream = (fileStream, res) => {
+  fileStream.on('error', (err) => {
+    console.error('Audio stream read error:', err.message);
+    if (!res.headersSent) {
+      res.status(500).json({ success: false, message: 'Error reading audio file' });
+    } else if (!res.writableEnded) {
+      res.destroy();
+    }
+  });
+  res.on('close', () => {
+    if (!fileStream.destroyed) fileStream.destroy();
+  });
+  fileStream.pipe(res);
+};
+
 const streamAudioFile = (lectureId, dirOverride, req, res) => {
   const targetDir = dirOverride ? String(dirOverride).trim() : currentAudioDir;
   const fileInfo = findAudioFile(lectureId, targetDir);
@@ -73,8 +88,14 @@ const streamAudioFile = (lectureId, dirOverride, req, res) => {
     });
   }
 
-  const stat = fs.statSync(fileInfo.filePath);
-  const fileSize = stat.size;
+  let fileSize;
+  try {
+    fileSize = fs.statSync(fileInfo.filePath).size;
+  } catch (err) {
+    console.error('Audio file stat error:', err.message);
+    return res.status(500).json({ success: false, message: 'Unable to access audio file' });
+  }
+
   const range = req.headers.range;
 
   if (range) {
@@ -95,14 +116,15 @@ const streamAudioFile = (lectureId, dirOverride, req, res) => {
       'Content-Length': chunksize,
       'Content-Type': 'audio/mpeg'
     });
-    fileStream.pipe(res);
+    pipeAudioStream(fileStream, res);
   } else {
+    const fileStream = fs.createReadStream(fileInfo.filePath);
     res.writeHead(200, {
       'Content-Length': fileSize,
       'Content-Type': 'audio/mpeg',
       'Accept-Ranges': 'bytes'
     });
-    fs.createReadStream(fileInfo.filePath).pipe(res);
+    pipeAudioStream(fileStream, res);
   }
 };
 

@@ -1,5 +1,6 @@
 import React from 'react';
 import AppLogoMenu from '../AppLogoMenu';
+import DigitalClock from '../DigitalClock';
 import FinancesPasswordRetrieval from './FinancesPasswordRetrieval';
 import FinancesLoginForm from './FinancesLoginForm';
 import '../../styles/financesAuth.css';
@@ -26,6 +27,7 @@ export default function FinancesAuth({
       <div className="finances-header finances-auth-header">
         <AppLogoMenu title="Finances" currentScreen="finances" />
         <div className="finances-header-controls">
+          <DigitalClock />
           <button type="button" className="btn-back" onClick={() => navigate('/')}>Back to Calendar</button>
         </div>
       </div>

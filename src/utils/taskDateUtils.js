@@ -1,29 +1,27 @@
-import { parseDateInputValue } from './dateUtils';
+import { parseDateInputValue, formatDateInputValue } from './dateUtils';
 
 export const isRecurrenceEndDateValid = (value, taskDate) => {
   if (!value) return true;
 
   const candidate = parseDateInputValue(value);
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
   candidate.setHours(0, 0, 0, 0);
 
-  const startDate = taskDate ? parseDateInputValue(taskDate) : null;
-  if (startDate) {
+  if (taskDate) {
+    const startDate = parseDateInputValue(taskDate);
     startDate.setHours(0, 0, 0, 0);
-    return candidate > today && candidate > startDate;
+    return candidate > startDate;
   }
 
-  return candidate > today;
+  return true;
 };
 
 export const getTasksForDate = (tasks, date) => {
   if (!tasks || !date) return [];
-  const localDateStr = date.toLocaleDateString('en-CA');
+  const localDateStr = formatDateInputValue(date);
   
   return tasks.filter(task => {
-    const taskDate = new Date(task.task_date);
-    const taskLocalDateStr = taskDate.toLocaleDateString('en-CA');
+    const taskDate = parseDateInputValue(task.task_date);
+    const taskLocalDateStr = formatDateInputValue(taskDate);
     return taskLocalDateStr === localDateStr;
   });
 };
@@ -33,7 +31,7 @@ export const getTasksForMonth = (tasks, date) => {
   const year = date.getFullYear();
   const month = date.getMonth();
   return tasks.filter(task => {
-    const taskDate = new Date(task.task_date);
+    const taskDate = parseDateInputValue(task.task_date);
     return taskDate.getFullYear() === year && taskDate.getMonth() === month;
   });
 };

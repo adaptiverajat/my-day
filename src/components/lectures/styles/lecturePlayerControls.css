@@ -96,7 +96,13 @@
   height: 5px;
   -webkit-appearance: none;
   appearance: none;
-  background: #334155;
+  background: linear-gradient(
+    to right,
+    #3b82f6 0%,
+    #3b82f6 var(--progress, 0%),
+    #334155 var(--progress, 0%),
+    #334155 100%
+  );
   border-radius: 5px;
   outline: none;
   cursor: pointer;
@@ -104,7 +110,13 @@
 }
 
 .player-scrubber-slider:hover {
-  background: #475569;
+  background: linear-gradient(
+    to right,
+    #60a5fa 0%,
+    #60a5fa var(--progress, 0%),
+    #475569 var(--progress, 0%),
+    #475569 100%
+  );
 }
 
 .player-scrubber-slider::-webkit-slider-thumb {

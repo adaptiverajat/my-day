@@ -1,6 +1,7 @@
 import React, { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import AppLogoMenu from './AppLogoMenu'
+import DigitalClock from './DigitalClock'
 import FinancesAuth from './finances/FinancesAuth'
 import FinancesImportSection from './finances/FinancesImportSection'
 import FinancesAssetsSection from './finances/FinancesAssetsSection'
@@ -65,6 +66,7 @@ export default function Finances() {
       <div className="finances-header">
         <AppLogoMenu title="Finances" currentScreen="finances" />
         <div className="finances-header-controls">
+          <DigitalClock />
           <button type="button" className="btn-back" onClick={() => navigate('/')}>Back to Calendar</button>
           <button type="button" className="btn-logout" onClick={auth.handleLogout}>Logout</button>
         </div>

@@ -1,13 +1,39 @@
-import { useState } from 'react'
+import { useState, useMemo } from 'react'
 import TodoModal from './TodoModal'
+import { getWeekDays, getCurrentRange, formatDateInputValue } from '../utils/dateUtils'
 
-const TodoList = ({ todoItems, onAdd, onToggle, onDelete, onUpdate }) => {
+const TodoList = ({ todoItems, currentDate, currentView, onAdd, onToggle, onDelete, onUpdate }) => {
   const [showModal, setShowModal] = useState(false)
+  const [targetDate, setTargetDate] = useState(null)
   const [editingId, setEditingId] = useState(null)
   const [editText, setEditText] = useState('')
 
-  const handleAdd = (title) => {
-    onAdd(title)
+  const weekDays = useMemo(() => {
+    const baseDate = currentDate || new Date()
+    if (currentView === 'current') {
+      return getCurrentRange(baseDate).days
+    }
+    return getWeekDays(baseDate)
+  }, [currentDate, currentView])
+
+  const generalTodos = useMemo(() => {
+    return todoItems.filter((todo) => !todo.todo_date)
+  }, [todoItems])
+
+  const todosByDate = useMemo(() => {
+    const map = {}
+    todoItems.forEach((todo) => {
+      if (todo.todo_date) {
+        if (!map[todo.todo_date]) map[todo.todo_date] = []
+        map[todo.todo_date].push(todo)
+      }
+    })
+    return map
+  }, [todoItems])
+
+  const openAddModal = (dateStr = null) => {
+    setTargetDate(dateStr)
+    setShowModal(true)
   }
 
   const handleEdit = (todo) => {
@@ -36,61 +62,86 @@ const TodoList = ({ todoItems, onAdd, onToggle, onDelete, onUpdate }) => {
     }
   }
 
+  const renderTodoItems = (items, emptyText) => (
+    <div className="todo-list">
+      {items.map((todo) => (
+        <div key={todo.id} className={`todo-item ${todo.completed ? 'completed' : ''}`}>
+          <input
+            type="checkbox"
+            checked={todo.completed || false}
+            onChange={() => onToggle(todo.id, !todo.completed)}
+            className="todo-checkbox"
+          />
+          {editingId === todo.id ? (
+            <input
+              type="text"
+              className="todo-edit-input"
+              value={editText}
+              onChange={(e) => setEditText(e.target.value)}
+              onBlur={handleSaveEdit}
+              onKeyDown={handleKeyPress}
+              autoFocus
+            />
+          ) : (
+            <span
+              className="todo-text"
+              onClick={() => !todo.completed && handleEdit(todo)}
+              title={todo.completed ? 'Complete todos cannot be edited' : 'Click to edit'}
+            >
+              {todo.title}
+              {todo.is_recurring && <span className="todo-recurring-badge" title={`Recurring (${todo.recurrence_type})`}> ↻</span>}
+            </span>
+          )}
+          {editingId === todo.id ? (
+            <>
+              <button className="save-todo-btn" onClick={handleSaveEdit}>✓</button>
+              <button className="cancel-todo-btn" onClick={handleCancelEdit}>✕</button>
+            </>
+          ) : (
+            <button className="delete-todo-btn" onClick={() => onDelete(todo.id)}>×</button>
+          )}
+        </div>
+      ))}
+      {items.length === 0 && (
+        <div className="no-todos">{emptyText}</div>
+      )}
+    </div>
+  )
+
   return (
     <>
       <div className="todo-section">
-        <div className="todo-header">
-          <h3>To-Do List</h3>
-          <button className="add-todo-btn" onClick={() => setShowModal(true)}>+ Add</button>
+        <div className="todo-column todo-column-general">
+          <div className="todo-header">
+            <h3>To-Do List</h3>
+            <button className="add-todo-btn" onClick={() => openAddModal(null)}>+ Add</button>
+          </div>
+          {renderTodoItems(generalTodos, 'No general items')}
         </div>
-        <div className="todo-list">
-          {todoItems.map(todo => (
-            <div key={todo.id} className={`todo-item ${todo.completed ? 'completed' : ''}`}>
-              <input
-                type="checkbox"
-                checked={todo.completed || false}
-                onChange={() => onToggle(todo.id, !todo.completed)}
-                className="todo-checkbox"
-              />
-              {editingId === todo.id ? (
-                <input
-                  type="text"
-                  className="todo-edit-input"
-                  value={editText}
-                  onChange={(e) => setEditText(e.target.value)}
-                  onBlur={handleSaveEdit}
-                  onKeyDown={handleKeyPress}
-                  autoFocus
-                />
-              ) : (
-                <span 
-                  className="todo-text" 
-                  onClick={() => !todo.completed && handleEdit(todo)}
-                  title={todo.completed ? "Complete todos cannot be edited" : "Click to edit"}
-                >
-                  {todo.title}
-                </span>
-              )}
-              {editingId === todo.id ? (
-                <>
-                  <button className="save-todo-btn" onClick={handleSaveEdit}>✓</button>
-                  <button className="cancel-todo-btn" onClick={handleCancelEdit}>✕</button>
-                </>
-              ) : (
-                <button className="delete-todo-btn" onClick={() => onDelete(todo.id)}>×</button>
-              )}
+
+        {weekDays.map((day) => {
+          const dateStr = formatDateInputValue(day)
+          const dayTodos = todosByDate[dateStr] || []
+          const isToday = day.toDateString() === new Date().toDateString()
+          const dayLabel = `${day.toLocaleDateString('en-US', { weekday: 'short' })} ${day.getDate()}`
+
+          return (
+            <div key={dateStr} className={`todo-column ${isToday ? 'todo-column-today' : ''}`}>
+              <div className="todo-header">
+                <h3>{dayLabel}</h3>
+                <button className="add-todo-btn" onClick={() => openAddModal(dateStr)} title={`Add to-do for ${dayLabel}`}>+</button>
+              </div>
+              {renderTodoItems(dayTodos, 'No tasks')}
             </div>
-          ))}
-          {todoItems.length === 0 && (
-            <div className="no-todos">No items in your to-do list</div>
-          )}
-        </div>
+          )
+        })}
       </div>
 
-      <TodoModal 
-        show={showModal} 
-        onClose={() => setShowModal(false)} 
-        onAdd={handleAdd}
+      <TodoModal
+        show={showModal}
+        onClose={() => setShowModal(false)}
+        onAdd={onAdd}
+        targetDate={targetDate}
       />
     </>
   )

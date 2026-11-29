@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { exportLecturesToExcel } from './lectures/excelLectureHelper';
 import LectureTranscriptPanel from './lectures/LectureTranscriptPanel';
 import LectureHeader from './lectures/LectureHeader';
@@ -12,12 +12,16 @@ import { useLectureDrive } from './lectures/hooks/useLectureDrive';
 import { useLectureFilters } from './lectures/hooks/useLectureFilters';
 import './lectures/LectureHearingSchedule.css';
 
+const LAST_PLAYED_LECTURE_KEY = 'lastPlayedLectureId';
+
 export default function Report() {
   const lectureData = useLectureData();
   const drive = useLectureDrive(lectureData.showToast);
   const filters = useLectureFilters(lectureData.lectures);
 
   const [currentPlayingLecture, setCurrentPlayingLecture] = useState(null);
+  const [autoPlayLecture, setAutoPlayLecture] = useState(true);
+  const hasRestoredLastLectureRef = useRef(false);
   const [isHeaderCollapsed, setIsHeaderCollapsed] = useState(() => localStorage.getItem('lectureHeaderCollapsed') !== 'false');
   const [showTranscriptPanel, setShowTranscriptPanel] = useState(true);
   const [showImportModal, setShowImportModal] = useState(false);
@@ -37,9 +41,29 @@ export default function Report() {
   }, [filters.filteredLectures, currentPlayingLecture]);
 
   const handlePlayLecture = (lec) => {
+    setAutoPlayLecture(true);
     setCurrentPlayingLecture(lec);
     setShowTranscriptPanel(true);
   };
+
+  useEffect(() => {
+    if (hasRestoredLastLectureRef.current || lectureData.lectures.length === 0) return;
+    hasRestoredLastLectureRef.current = true;
+    const savedId = localStorage.getItem(LAST_PLAYED_LECTURE_KEY);
+    if (savedId) {
+      const found = lectureData.lectures.find((l) => String(l.id) === savedId);
+      if (found) {
+        setAutoPlayLecture(false);
+        setCurrentPlayingLecture(found);
+      }
+    }
+  }, [lectureData.lectures]);
+
+  useEffect(() => {
+    if (currentPlayingLecture) {
+      localStorage.setItem(LAST_PLAYED_LECTURE_KEY, String(currentPlayingLecture.id));
+    }
+  }, [currentPlayingLecture]);
 
   useEffect(() => {
     if (currentPlayingLecture) {
@@ -127,10 +151,25 @@ export default function Report() {
         onSaveLecture={(data) => lectureData.handleSaveLecture(data, editingLecture)}
         currentPlayingLecture={currentPlayingLecture}
         audioLocation={drive.audioLocation}
-        onClosePlayer={() => setCurrentPlayingLecture(null)}
+        autoPlay={autoPlayLecture}
+        onClosePlayer={() => {
+          localStorage.removeItem(LAST_PLAYED_LECTURE_KEY);
+          localStorage.removeItem('lastPlayedLectureTime');
+          setCurrentPlayingLecture(null);
+        }}
         onToggleStatus={lectureData.handleToggleStatus}
-        onNextTrack={() => currentTrackIndex < filters.filteredLectures.length - 1 && setCurrentPlayingLecture(filters.filteredLectures[currentTrackIndex + 1])}
-        onPrevTrack={() => currentTrackIndex > 0 && setCurrentPlayingLecture(filters.filteredLectures[currentTrackIndex - 1])}
+        onNextTrack={() => {
+          if (currentTrackIndex < filters.filteredLectures.length - 1) {
+            setAutoPlayLecture(true);
+            setCurrentPlayingLecture(filters.filteredLectures[currentTrackIndex + 1]);
+          }
+        }}
+        onPrevTrack={() => {
+          if (currentTrackIndex > 0) {
+            setAutoPlayLecture(true);
+            setCurrentPlayingLecture(filters.filteredLectures[currentTrackIndex - 1]);
+          }
+        }}
         hasNext={currentTrackIndex >= 0 && currentTrackIndex < filters.filteredLectures.length - 1}
         hasPrev={currentTrackIndex > 0}
         onToggleTranscript={() => setShowTranscriptPanel((prev) => !prev)}

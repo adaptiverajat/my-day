@@ -1,4 +1,4 @@
-const { parseLocalDate } = require('../db.cjs');
+const { parseLocalDate, formatDateOnly } = require('../db.cjs');
 
 /**
  * Generates an array of date strings for recurring calendar tasks
@@ -13,7 +13,7 @@ const generateRecurringDates = (taskDateStr, recurrenceType, recurrenceEndDateSt
   }
 
   while (currentDate <= endDate && dates.length < maxTasks) {
-    dates.push(currentDate.toISOString().split('T')[0]);
+    dates.push(formatDateOnly(currentDate));
 
     switch (recurrenceType) {
       case 'daily':

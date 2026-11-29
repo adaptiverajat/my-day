@@ -1,4 +1,5 @@
 import React from 'react';
+import DigitalClock from '../DigitalClock';
 import {
   formatDateDisplay,
   formatMonthDisplay,
@@ -14,9 +15,7 @@ export default function CalendarDateNavigation({
 }) {
   return (
     <div className="date-display">
-      <div className="digital-clock">
-        {currentTime.toLocaleTimeString('en-US', { hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' })}
-      </div>
+      <DigitalClock time={currentTime} />
       {currentView === 'week' && (
         <>
           <button className="nav-btn" onClick={() => onNavigate.navigateWeek(-1)}>←</button>

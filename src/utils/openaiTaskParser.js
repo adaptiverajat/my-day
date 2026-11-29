@@ -1,3 +1,5 @@
+import { formatDateInputValue } from './dateUtils';
+
 export async function parseTasksWithAI(input, currentDate) {
   const apiKey = import.meta.env.VITE_OPENAI_API_KEY;
   if (!apiKey) {
@@ -5,7 +7,7 @@ export async function parseTasksWithAI(input, currentDate) {
   }
 
   const dateStr = currentDate instanceof Date 
-    ? currentDate.toISOString().split('T')[0] 
+    ? formatDateInputValue(currentDate) 
     : String(currentDate);
 
   const prompt = `Parse these task descriptions into structured calendar tasks. Current date: ${dateStr}

@@ -18,6 +18,7 @@ const userRouter = require('./server/routes/user.cjs');
 const financesRouter = require('./server/routes/finances.cjs');
 const workRouter = require('./server/routes/work.cjs');
 const lecturesRouter = require('./server/routes/lectures.cjs');
+const pytRouter = require('./server/routes/pyt.cjs');
 
 const app = express();
 const port = Number(process.env.API_PORT || 3001);
@@ -79,6 +80,7 @@ app.use('/api', userRouter);
 app.use('/api/finances', financesRouter);
 app.use('/api/work', workRouter);
 app.use('/api/lectures', lecturesRouter);
+app.use('/api/pyt', pytRouter);
 
 // Global error handler
 app.use((error, req, res, next) => {

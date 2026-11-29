@@ -91,7 +91,7 @@ export function useTaskModalState({
     }
 
     if (newTask.is_recurring && newTask.recurrence_end_date && !isRecurrenceEndDateValid(newTask.recurrence_end_date, taskDate)) {
-      setRecurrenceError('Recurrence end date must be after both today and the task date.');
+      setRecurrenceError('Recurrence end date must be after the task date.');
       return;
     }
 

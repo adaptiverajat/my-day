@@ -34,15 +34,13 @@ test('parseDateInputValue preserves the local day for ISO timestamps', () => {
   assert.equal(formatDateInputValue(date), expected)
 })
 
-test('isRecurrenceEndDateValid rejects today, past dates, and dates before the task date', () => {
-  const today = formatDateInputValue(new Date())
-  const past = formatDateInputValue(new Date(Date.now() - 86400000))
-  const future = formatDateInputValue(new Date(Date.now() + 86400000))
-  const taskDate = formatDateInputValue(new Date(Date.now() + 86400000 * 2))
+test('isRecurrenceEndDateValid requires end date to be after the task date (including past records)', () => {
+  const pastStart = '2025-01-01'
+  const pastEnd = '2025-01-10'
+  const earlierEnd = '2024-12-31'
 
-  assert.equal(isRecurrenceEndDateValid(today), false)
-  assert.equal(isRecurrenceEndDateValid(past), false)
-  assert.equal(isRecurrenceEndDateValid(future), true)
-  assert.equal(isRecurrenceEndDateValid(future, taskDate), false)
-  assert.equal(isRecurrenceEndDateValid(taskDate, future), true)
+  assert.equal(isRecurrenceEndDateValid(''), true)
+  assert.equal(isRecurrenceEndDateValid(pastEnd, pastStart), true)
+  assert.equal(isRecurrenceEndDateValid(pastStart, pastStart), false)
+  assert.equal(isRecurrenceEndDateValid(earlierEnd, pastStart), false)
 })

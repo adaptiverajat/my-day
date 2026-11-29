@@ -2,10 +2,11 @@
 .player-actions-right {
   display: flex;
   align-items: center;
-  gap: 14px;
-  min-width: 260px;
+  align-self: flex-start;
+  padding-top: 4px;
+  gap: 12px;
+  flex-shrink: 0;
   justify-content: flex-end;
-  flex: 1;
 }
 
 .player-heard-btn {

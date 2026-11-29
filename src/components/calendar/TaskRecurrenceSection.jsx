@@ -1,5 +1,5 @@
 import React from 'react';
-import { formatDateInputValue } from '../../utils/dateUtils';
+import { formatDateInputValue, parseDateInputValue } from '../../utils/dateUtils';
 
 export default function TaskRecurrenceSection({
   isRecurring,
@@ -12,11 +12,10 @@ export default function TaskRecurrenceSection({
   onRecurrenceEndDateChange
 }) {
   const minDate = (() => {
-    const tomorrow = new Date();
-    tomorrow.setDate(tomorrow.getDate() + 1);
-    const taskDateValue = taskDate ? new Date(taskDate) : null;
-    const minimumDate = taskDateValue && taskDateValue > tomorrow ? taskDateValue : tomorrow;
-    return formatDateInputValue(minimumDate);
+    if (!taskDate) return undefined;
+    const min = parseDateInputValue(taskDate);
+    min.setDate(min.getDate() + 1);
+    return formatDateInputValue(min);
   })();
 
   return (

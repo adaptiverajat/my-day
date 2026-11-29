@@ -1,7 +1,9 @@
 import { useState, useEffect, useRef } from 'react';
+import { useScreensaver } from '../../../context/ScreensaverContext';
 
-export function useLectureAudio({ lecture, audioLocation, hasNext, onNext, onToggleStatus }) {
+export function useLectureAudio({ lecture, audioLocation, autoPlay = true, hasNext, onNext, onToggleStatus }) {
   const audioRef = useRef(null);
+  const { setIsLecturePlaying } = useScreensaver();
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
@@ -21,14 +23,16 @@ export function useLectureAudio({ lecture, audioLocation, hasNext, onNext, onTog
   useEffect(() => {
     setAudioError('');
     setCurrentTime(0);
-    setIsPlaying(true);
+    setIsPlaying(autoPlay);
     if (audioRef.current) {
       audioRef.current.playbackRate = playbackSpeed;
       audioRef.current.load();
-      audioRef.current.play().catch((err) => {
-        console.warn('Autoplay prevented or audio load issue:', err.message);
-        setIsPlaying(false);
-      });
+      if (autoPlay) {
+        audioRef.current.play().catch((err) => {
+          console.warn('Autoplay prevented or audio load issue:', err.message);
+          setIsPlaying(false);
+        });
+      }
     }
   }, [lectureId]);
 
@@ -76,8 +80,38 @@ export function useLectureAudio({ lecture, audioLocation, hasNext, onNext, onTog
     audioRef.current.muted = newMuted;
   };
 
+  const handleTimeUpdate = () => {
+    if (!audioRef.current) return;
+    const t = audioRef.current.currentTime;
+    setCurrentTime(t);
+    try {
+      localStorage.setItem('lastPlayedLectureTime', JSON.stringify({ id: lectureId, time: t }));
+    } catch {
+      // Ignore storage errors
+    }
+  };
+
+  const handleLoadedMetadata = () => {
+    if (!audioRef.current) return;
+    const dur = audioRef.current.duration;
+    setDuration(dur);
+    try {
+      const raw = localStorage.getItem('lastPlayedLectureTime');
+      if (raw) {
+        const saved = JSON.parse(raw);
+        if (saved && saved.id === lectureId && saved.time > 0 && saved.time < dur) {
+          audioRef.current.currentTime = saved.time;
+          setCurrentTime(saved.time);
+        }
+      }
+    } catch {
+      // Ignore storage errors
+    }
+  };
+
   const handleEnded = () => {
     setIsPlaying(false);
+    localStorage.removeItem('lastPlayedLectureTime');
     if (lecture && lecture.status !== 'completed') onToggleStatus?.(lecture.id, 'pending');
     if (hasNext) onNext?.();
   };
@@ -88,11 +122,20 @@ export function useLectureAudio({ lecture, audioLocation, hasNext, onNext, onTog
     setTimeout(() => setCopiedPath(false), 2000);
   };
 
+  useEffect(() => {
+    setIsLecturePlaying(isPlaying);
+  }, [isPlaying, setIsLecturePlaying]);
+
+  useEffect(() => {
+    return () => setIsLecturePlaying(false);
+  }, [setIsLecturePlaying]);
+
   return {
     audioRef,
     audioSrc,
     filePathDisplay,
     isPlaying,
+    setIsPlaying,
     currentTime,
     duration,
     playbackSpeed,
@@ -103,6 +146,8 @@ export function useLectureAudio({ lecture, audioLocation, hasNext, onNext, onTog
     setAudioError,
     setCurrentTime,
     setDuration,
+    handleTimeUpdate,
+    handleLoadedMetadata,
     togglePlay,
     handleSeek,
     handleSkip,

@@ -1,4 +1,5 @@
 import React from 'react';
+import { useNavigate } from 'react-router-dom';
 
 export default function LectureToolbarActionRow({
   audioLocation,
@@ -13,6 +14,8 @@ export default function LectureToolbarActionRow({
   onClearAll,
   lecturesCount
 }) {
+  const navigate = useNavigate();
+
   return (
     <div className="toolbar-row toolbar-action-row">
       <div className="audio-connect-group" title="Set audio folder location and connect">
@@ -72,6 +75,14 @@ export default function LectureToolbarActionRow({
           title="Import lecture list from Excel (.xlsx, .xls, .csv)"
         >
           📥 Import Excel
+        </button>
+        <button
+          type="button"
+          className="lec-btn"
+          onClick={() => navigate('/pyt')}
+          title="Play lectures from YouTube"
+        >
+          🌐 Web
         </button>
         <button
           type="button"

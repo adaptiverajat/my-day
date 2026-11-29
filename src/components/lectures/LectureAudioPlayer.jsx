@@ -1,5 +1,6 @@
-import React from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useLectureAudio } from './hooks/useLectureAudio';
+import { useAudioOutputs } from './hooks/useAudioOutputs';
 import LectureAudioControls from './LectureAudioControls';
 
 const formatTime = (secs) => {
@@ -14,6 +15,7 @@ const formatTime = (secs) => {
 export default function LectureAudioPlayer({
   lecture,
   audioLocation = 'E:\\MaharajLectures',
+  autoPlay = true,
   onClose,
   onToggleStatus,
   onNext,
@@ -23,25 +25,146 @@ export default function LectureAudioPlayer({
   onToggleTranscript,
   showTranscript
 }) {
-  const audio = useLectureAudio({ lecture, audioLocation, hasNext, onNext, onToggleStatus });
+  const audio = useLectureAudio({ lecture, audioLocation, autoPlay, hasNext, onNext, onToggleStatus });
+  const lectureId = lecture?.lecture_id || lecture?.id || '';
+  const audioOutputs = useAudioOutputs(audio.audioRef, lectureId);
+  const [showOutputMenu, setShowOutputMenu] = useState(false);
+  const outputMenuRef = useRef(null);
+
+  useEffect(() => {
+    if (!showOutputMenu) return undefined;
+    const handleClickOutside = (e) => {
+      if (outputMenuRef.current && !outputMenuRef.current.contains(e.target)) {
+        setShowOutputMenu(false);
+      }
+    };
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape') setShowOutputMenu(false);
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [showOutputMenu]);
+
   if (!lecture) return null;
 
-  const lectureId = lecture.lecture_id || lecture.id || '';
+  const isCustomOutput = audioOutputs.selectedSinkId && audioOutputs.selectedSinkId !== 'default';
+
+  const handleToggleOutputMenu = () => {
+    const nextOpen = !showOutputMenu;
+    setShowOutputMenu(nextOpen);
+    if (nextOpen) {
+      audioOutputs.refreshOutputs();
+    }
+  };
 
   return (
     <div className="audio-player-dock">
       <audio
         ref={audio.audioRef}
         src={audio.audioSrc}
-        onTimeUpdate={() => audio.audioRef.current && audio.setCurrentTime(audio.audioRef.current.currentTime)}
-        onLoadedMetadata={() => audio.audioRef.current && audio.setDuration(audio.audioRef.current.duration)}
+        onPlay={() => audio.setIsPlaying(true)}
+        onPause={() => audio.setIsPlaying(false)}
+        onTimeUpdate={audio.handleTimeUpdate}
+        onLoadedMetadata={audio.handleLoadedMetadata}
         onEnded={audio.handleEnded}
-        onError={() => audio.setAudioError(`Audio file not found at ${audio.filePathDisplay}`)}
+        onError={() => {
+          audio.setIsPlaying(false);
+          audio.setAudioError(`Audio file not found at ${audio.filePathDisplay}`);
+        }}
       />
 
       <div className="player-dock-content">
         <div className="player-track-info">
-          <div className="track-badge-icon">🎧</div>
+          <div className="track-badge-wrapper" ref={outputMenuRef}>
+            <button
+              type="button"
+              className={`track-badge-icon ${showOutputMenu ? 'open' : ''} ${isCustomOutput ? 'custom-output' : ''}`}
+              onClick={handleToggleOutputMenu}
+              title={`Audio output: ${audioOutputs.activeOutputLabel} (click to switch)`}
+              aria-haspopup="menu"
+              aria-expanded={showOutputMenu}
+            >
+              🎧
+              {isCustomOutput && <span className="track-output-dot" aria-hidden="true" />}
+            </button>
+
+            {showOutputMenu && (
+              <div className="audio-output-menu" role="menu" aria-label="Audio output devices">
+                <div className="audio-output-header">
+                  <span>Audio Output</span>
+                  {audioOutputs.isSupported && (
+                    <button
+                      type="button"
+                      className="audio-output-refresh"
+                      onClick={audioOutputs.refreshOutputs}
+                      title="Refresh audio devices"
+                    >
+                      ↻
+                    </button>
+                  )}
+                </div>
+
+                {!audioOutputs.isSupported ? (
+                  <div className="audio-output-empty">
+                    Audio output switching is not supported in this browser/context.
+                  </div>
+                ) : (
+                  <>
+                    <div className="audio-output-list">
+                      {audioOutputs.outputs.length === 0 ? (
+                        <div className="audio-output-empty">No audio outputs detected</div>
+                      ) : (
+                        audioOutputs.outputs.map((device) => {
+                          const isActive = device.deviceId === audioOutputs.selectedSinkId;
+                          return (
+                            <button
+                              key={device.deviceId}
+                              type="button"
+                              role="menuitemradio"
+                              aria-checked={isActive}
+                              className={`audio-output-item ${isActive ? 'active' : ''}`}
+                              onClick={async () => {
+                                const ok = await audioOutputs.selectOutput(device.deviceId);
+                                if (ok) setShowOutputMenu(false);
+                              }}
+                              title={device.label}
+                            >
+                              <span className="audio-output-label">{device.label}</span>
+                              {isActive && <span className="audio-output-check">✓</span>}
+                            </button>
+                          );
+                        })
+                      )}
+                    </div>
+
+                    {(!audioOutputs.hasLabels || audioOutputs.outputs.length <= 1) && (
+                      <button
+                        type="button"
+                        className="audio-output-unlock"
+                        onClick={async () => {
+                          const ok = await audioOutputs.unlockAndRefreshOutputs();
+                          if (ok && audioOutputs.canSelectAudioOutput) {
+                            setShowOutputMenu(false);
+                          }
+                        }}
+                      >
+                        {audioOutputs.canSelectAudioOutput ? 'Choose system device…' : 'Show all audio devices'}
+                      </button>
+                    )}
+
+                    {audioOutputs.outputError && (
+                      <div className="audio-output-error">{audioOutputs.outputError}</div>
+                    )}
+                  </>
+                )}
+              </div>
+            )}
+          </div>
+
           <div className="track-text-details">
             <div className="track-title-row">
               <span className="track-id-badge">ID: {lectureId}</span>
@@ -77,6 +200,11 @@ export default function LectureAudioPlayer({
               step="0.5"
               value={audio.currentTime}
               onChange={audio.handleSeek}
+              style={{
+                '--progress': `${
+                  audio.duration > 0 ? Math.min(100, Math.max(0, (audio.currentTime / audio.duration) * 100)) : 0
+                }%`
+              }}
             />
             <span className="time-text total">{formatTime(audio.duration || 0)}</span>
           </div>
