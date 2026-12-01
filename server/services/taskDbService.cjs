@@ -2,6 +2,18 @@ const { formatDateOnly } = require('../db.cjs');
 const { getTursoClient } = require('../tursoDb.cjs');
 const { generateRecurringDates } = require('./recurrenceService.cjs');
 
+function normalizeTag(tag) {
+  if (typeof tag !== 'string') return null;
+  const trimmed = tag.trim();
+  return trimmed || null;
+}
+
+function toMinutes(timeStr) {
+  if (!timeStr) return 0;
+  const [h, m] = String(timeStr).split(':').map(Number);
+  return (h || 0) * 60 + (m || 0);
+}
+
 const fetchCalendarTasks = async (startDate, endDate) => {
   const turso = await getTursoClient();
 
@@ -19,8 +31,79 @@ const fetchCalendarTasks = async (startDate, endDate) => {
   return rs.rows.map((task) => ({
     ...task,
     task_date: task.task_date ? formatDateOnly(task.task_date) : task.task_date,
+    tag: task.tag || '',
     is_hidden: Boolean(task.is_hidden)
   }));
+};
+
+const fetchDistinctTags = async () => {
+  const turso = await getTursoClient();
+  const rs = await turso.execute(
+    "SELECT DISTINCT tag FROM calendar_tasks WHERE tag IS NOT NULL AND TRIM(tag) != '' ORDER BY LOWER(tag)"
+  );
+  return rs.rows.map((r) => r.tag);
+};
+
+const fetchTagHoursReport = async (startDate, endDate) => {
+  const turso = await getTursoClient();
+  const rs = await turso.execute({
+    sql: 'SELECT id, title, task_date, from_time, to_time, tag, color, is_hidden FROM calendar_tasks WHERE task_date BETWEEN ? AND ? AND (is_hidden IS NULL OR is_hidden = 0) ORDER BY task_date, from_time',
+    args: [startDate, endDate]
+  });
+
+  const groups = new Map();
+  let totalMinutes = 0;
+  let taggedMinutes = 0;
+
+  for (const row of rs.rows) {
+    const startMin = toMinutes(row.from_time);
+    const endMin = toMinutes(row.to_time);
+    const durationMin = Math.max(0, endMin - startMin);
+    const tagLabel = normalizeTag(row.tag) || 'Untagged';
+
+    totalMinutes += durationMin;
+    if (tagLabel !== 'Untagged') taggedMinutes += durationMin;
+
+    if (!groups.has(tagLabel)) {
+      groups.set(tagLabel, {
+        tag: tagLabel,
+        minutes: 0,
+        taskCount: 0,
+        tasks: []
+      });
+    }
+    const g = groups.get(tagLabel);
+    g.minutes += durationMin;
+    g.taskCount += 1;
+    g.tasks.push({
+      id: Number(row.id),
+      title: row.title,
+      task_date: row.task_date,
+      from_time: row.from_time,
+      to_time: row.to_time,
+      durationMinutes: durationMin,
+      color: row.color || '#e3f2fd'
+    });
+  }
+
+  const breakdown = Array.from(groups.values())
+    .map((g) => ({
+      ...g,
+      hours: Math.round((g.minutes / 60) * 100) / 100,
+      percent: totalMinutes > 0 ? Math.round((g.minutes / totalMinutes) * 1000) / 10 : 0
+    }))
+    .sort((a, b) => b.minutes - a.minutes);
+
+  return {
+    startDate,
+    endDate,
+    totalMinutes,
+    totalHours: Math.round((totalMinutes / 60) * 100) / 100,
+    taggedMinutes,
+    taggedHours: Math.round((taggedMinutes / 60) * 100) / 100,
+    taskCount: rs.rows.length,
+    breakdown
+  };
 };
 
 const createCalendarTask = async (taskData) => {
@@ -36,10 +119,12 @@ const createCalendarTask = async (taskData) => {
     recurrence_type,
     recurrence_end_date,
     color,
+    tag,
     is_hidden
   } = taskData;
 
   const descVal = description ?? null;
+  const tagVal = normalizeTag(tag);
   const formattedEndDate = recurrence_end_date
     ? recurrence_end_date.includes('T')
       ? recurrence_end_date.split('T')[0]
@@ -52,8 +137,20 @@ const createCalendarTask = async (taskData) => {
     const dates = generateRecurringDates(task_date, recurrence_type, formattedEndDate);
     const results = await turso.batch(
       dates.map((dateStr) => ({
-        sql: 'INSERT INTO calendar_tasks (title, description, task_date, from_time, to_time, is_recurring, recurrence_type, recurrence_end_date, color, is_hidden) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
-        args: [title, descVal, dateStr, from_time, to_time, 1, recurrence_type, formattedEndDate, taskColor, hiddenVal]
+        sql: 'INSERT INTO calendar_tasks (title, description, task_date, from_time, to_time, is_recurring, recurrence_type, recurrence_end_date, color, tag, is_hidden) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+        args: [
+          title,
+          descVal,
+          dateStr,
+          from_time,
+          to_time,
+          1,
+          recurrence_type,
+          formattedEndDate,
+          taskColor,
+          tagVal,
+          hiddenVal
+        ]
       })),
       'write'
     );
@@ -67,8 +164,8 @@ const createCalendarTask = async (taskData) => {
   }
 
   const res = await turso.execute({
-    sql: 'INSERT INTO calendar_tasks (title, description, task_date, from_time, to_time, is_recurring, recurrence_type, color, is_hidden) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
-    args: [title, descVal, task_date, from_time, to_time, 0, 'none', taskColor, hiddenVal]
+    sql: 'INSERT INTO calendar_tasks (title, description, task_date, from_time, to_time, is_recurring, recurrence_type, color, tag, is_hidden) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+    args: [title, descVal, task_date, from_time, to_time, 0, 'none', taskColor, tagVal, hiddenVal]
   });
   return { id: Number(res.lastInsertRowid) };
 };
@@ -131,10 +228,12 @@ const updateCalendarTask = async (id, taskData) => {
     recurrence_type,
     recurrence_end_date,
     color,
+    tag,
     is_hidden
   } = taskData;
 
   const descVal = description ?? null;
+  const tagVal = normalizeTag(tag);
   const formattedEndDate = recurrence_end_date
     ? recurrence_end_date.includes('T')
       ? recurrence_end_date.split('T')[0]
@@ -160,8 +259,20 @@ const updateCalendarTask = async (id, taskData) => {
       const dates = generateRecurringDates(task_date, recurrence_type, formattedEndDate);
       await turso.batch(
         dates.map((dateStr) => ({
-          sql: 'INSERT INTO calendar_tasks (title, description, task_date, from_time, to_time, is_recurring, recurrence_type, recurrence_end_date, color, is_hidden) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
-          args: [title, descVal, dateStr, from_time, to_time, 1, recurrence_type, formattedEndDate, taskColor, hiddenVal]
+          sql: 'INSERT INTO calendar_tasks (title, description, task_date, from_time, to_time, is_recurring, recurrence_type, recurrence_end_date, color, tag, is_hidden) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+          args: [
+            title,
+            descVal,
+            dateStr,
+            from_time,
+            to_time,
+            1,
+            recurrence_type,
+            formattedEndDate,
+            taskColor,
+            tagVal,
+            hiddenVal
+          ]
         })),
         'write'
       );
@@ -169,21 +280,48 @@ const updateCalendarTask = async (id, taskData) => {
     }
 
     const res = await turso.execute({
-      sql: `UPDATE calendar_tasks SET title = ?, description = ?, from_time = ?, to_time = ?, is_recurring = ?, recurrence_type = ?, recurrence_end_date = ?, color = ?, is_hidden = ? ${whereClause}`,
-      args: [title, descVal, from_time, to_time, recurringVal, recTypeVal, formattedEndDate, taskColor, hiddenVal, ...params]
+      sql: `UPDATE calendar_tasks SET title = ?, description = ?, from_time = ?, to_time = ?, is_recurring = ?, recurrence_type = ?, recurrence_end_date = ?, color = ?, tag = ?, is_hidden = ? ${whereClause}`,
+      args: [
+        title,
+        descVal,
+        from_time,
+        to_time,
+        recurringVal,
+        recTypeVal,
+        formattedEndDate,
+        taskColor,
+        tagVal,
+        hiddenVal,
+        ...params
+      ]
     });
     return { affectedRows: res.rowsAffected };
   }
 
   const res = await turso.execute({
-    sql: 'UPDATE calendar_tasks SET title = ?, description = ?, task_date = ?, from_time = ?, to_time = ?, is_recurring = ?, recurrence_type = ?, recurrence_end_date = ?, color = ?, is_hidden = ? WHERE id = ?',
-    args: [title, descVal, task_date, from_time, to_time, recurringVal, recTypeVal, formattedEndDate, taskColor, hiddenVal, id]
+    sql: 'UPDATE calendar_tasks SET title = ?, description = ?, task_date = ?, from_time = ?, to_time = ?, is_recurring = ?, recurrence_type = ?, recurrence_end_date = ?, color = ?, tag = ?, is_hidden = ? WHERE id = ?',
+    args: [
+      title,
+      descVal,
+      task_date,
+      from_time,
+      to_time,
+      recurringVal,
+      recTypeVal,
+      formattedEndDate,
+      taskColor,
+      tagVal,
+      hiddenVal,
+      id
+    ]
   });
   return { affectedRows: res.rowsAffected };
 };
 
 module.exports = {
   fetchCalendarTasks,
+  fetchDistinctTags,
+  fetchTagHoursReport,
   createCalendarTask,
   deleteCalendarTask,
   updateCalendarTask

@@ -19,6 +19,7 @@ const financesRouter = require('./server/routes/finances.cjs');
 const workRouter = require('./server/routes/work.cjs');
 const lecturesRouter = require('./server/routes/lectures.cjs');
 const pytRouter = require('./server/routes/pyt.cjs');
+const vedabaseRouter = require('./server/routes/vedabase.cjs');
 
 const app = express();
 const port = Number(process.env.API_PORT || 3001);
@@ -81,6 +82,7 @@ app.use('/api/finances', financesRouter);
 app.use('/api/work', workRouter);
 app.use('/api/lectures', lecturesRouter);
 app.use('/api/pyt', pytRouter);
+app.use('/api/vedabase', vedabaseRouter);
 
 // Global error handler
 app.use((error, req, res, next) => {

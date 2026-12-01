@@ -5,7 +5,9 @@ const NAV_ITEMS = [
   { id: 'report', label: 'Lectures', icon: '🎧', path: '/report' },
   { id: 'jivandisha', label: 'JivanDisha', icon: '📖', path: '/jivandisha' },
   { id: 'finances', label: 'Finances', icon: '💰', path: '/finances' },
-  { id: 'work', label: 'Work', icon: '📋', path: '/work' }
+  { id: 'work', label: 'Work', icon: '📋', path: '/work' },
+  { id: 'vedabase', label: 'Vedabase Tracker', icon: '📚', path: '/vedabase' },
+  { id: 'tagReport', label: 'Tag Hours', icon: '📊', path: '/tag-report' }
 ];
 
 export default function AppLogoDropdown({

@@ -1,4 +1,8 @@
+import { useNavigate } from 'react-router-dom'
+
 const ViewControls = ({ currentView, setCurrentView, setCurrentDate, viewDensity, setViewDensity }) => {
+  const navigate = useNavigate()
+
   const handleToday = () => {
     setCurrentDate(new Date())
   }
@@ -45,6 +49,13 @@ const ViewControls = ({ currentView, setCurrentView, setCurrentDate, viewDensity
         onClick={handleToday}
       >
         Today
+      </button>
+      <button
+        className="view-btn"
+        onClick={() => navigate('/tag-report')}
+        title="Weekly & Monthly Consolidated Hours by Tag"
+      >
+        📊 Tag Hours
       </button>
       <div className="density-slider-container">
         <label className="density-label">Density:</label>

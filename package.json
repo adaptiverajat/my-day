@@ -6,12 +6,18 @@
     "dev": "concurrently \"npm run vite\" \"npm run server\"",
     "vite": "vite",
     "build": "vite build",
+    "build:mobile": "vite build --config vite.mobile.config.js",
+    "cap:sync": "npm run build:mobile && npx cap sync android",
     "lint": "oxlint",
     "preview": "vite preview",
     "server": "node server.cjs"
   },
   "dependencies": {
+    "@capacitor/android": "^8.6.3",
+    "@capacitor/cli": "^8.6.3",
+    "@capacitor/core": "^8.6.3",
     "@libsql/client": "^0.18.0",
+    "cheerio": "^1.2.0",
     "cors": "^2.8.6",
     "dotenv": "^17.4.2",
     "express": "^5.2.1",

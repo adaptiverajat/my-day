@@ -1,3 +1,4 @@
+import { useState, useEffect } from 'react';
 import { isRecurrenceEndDateValid } from '../utils/dateUtils';
 import TaskColorPicker from './calendar/TaskColorPicker';
 import TaskRecurringModeSelector from './calendar/TaskRecurringModeSelector';
@@ -5,7 +6,10 @@ import TaskRecurrenceSection from './calendar/TaskRecurrenceSection';
 import TaskTimeRow from './calendar/TaskTimeRow';
 import { useTaskModalState } from './calendar/useTaskModalState';
 
+const DEFAULT_TAG_SUGGESTIONS = ['Work', 'Study', 'Health', 'Seva', 'Personal', 'Reading'];
+
 const TaskModal = ({ show, onClose, selectedDate, onSave, timeSlots, initialFromTime, initialToTime, editingTask, onDelete, secretMode }) => {
+  const [suggestedTags, setSuggestedTags] = useState(DEFAULT_TAG_SUGGESTIONS);
   const {
     newTask,
     setNewTask,
@@ -32,6 +36,19 @@ const TaskModal = ({ show, onClose, selectedDate, onSave, timeSlots, initialFrom
     onDelete,
     onClose
   });
+
+  useEffect(() => {
+    if (!show) return;
+    fetch('http://localhost:3001/api/calendar-tasks/tags')
+      .then((r) => r.json())
+      .then((d) => {
+        if (d.success && Array.isArray(d.tags)) {
+          const merged = Array.from(new Set([...d.tags, ...DEFAULT_TAG_SUGGESTIONS]));
+          setSuggestedTags(merged);
+        }
+      })
+      .catch(() => {});
+  }, [show]);
 
   if (!show) return null;
 
@@ -70,6 +87,36 @@ const TaskModal = ({ show, onClose, selectedDate, onSave, timeSlots, initialFrom
             onChange={(e) => setNewTask({...newTask, title: e.target.value})}
             placeholder="Enter task name"
           />
+        </div>
+
+        <div className="form-group">
+          <label>Activity Tag:</label>
+          <input
+            type="text"
+            value={newTask.tag || ''}
+            onChange={(e) => setNewTask({ ...newTask, tag: e.target.value })}
+            placeholder="e.g. Work, Study, Health, Seva..."
+          />
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', marginTop: '6px' }}>
+            {suggestedTags.slice(0, 10).map((t) => (
+              <button
+                key={t}
+                type="button"
+                onClick={() => setNewTask({ ...newTask, tag: newTask.tag === t ? '' : t })}
+                style={{
+                  padding: '2px 8px',
+                  fontSize: '0.74rem',
+                  borderRadius: '999px',
+                  border: '1px solid #cbd5e1',
+                  background: newTask.tag === t ? '#2563eb' : '#f1f5f9',
+                  color: newTask.tag === t ? '#ffffff' : '#334155',
+                  cursor: 'pointer'
+                }}
+              >
+                {t}
+              </button>
+            ))}
+          </div>
         </div>
         
         <TaskTimeRow

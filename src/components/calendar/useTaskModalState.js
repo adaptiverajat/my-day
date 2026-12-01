@@ -33,6 +33,7 @@ export function useTaskModalState({
     recurrence_type: 'none',
     recurrence_end_date: '',
     color: '#e3f2fd',
+    tag: '',
     is_hidden: Boolean(secretMode)
   });
   const [taskDate, setTaskDate] = useState(() => normalizeDateInputValue(editingTask?.task_date || selectedDate) || formatDateInputValue(new Date()));
@@ -53,6 +54,7 @@ export function useTaskModalState({
         recurrence_type: editingTask.recurrence_type || 'none',
         recurrence_end_date: editingTask.recurrence_end_date || '',
         color: editingTask.color || '#e3f2fd',
+        tag: editingTask.tag || '',
         is_hidden: Boolean(editingTask.is_hidden)
       });
       setTaskDate(normalizeDateInputValue(editingTask.task_date || selectedDate) || formatDateInputValue(new Date()));
@@ -68,6 +70,7 @@ export function useTaskModalState({
         recurrence_type: 'none',
         recurrence_end_date: '',
         color: '#e3f2fd',
+        tag: '',
         is_hidden: Boolean(secretMode)
       });
       setTaskDate(formatDateInputValue(selectedDate || new Date()));

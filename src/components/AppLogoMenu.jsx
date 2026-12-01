@@ -32,6 +32,8 @@ export default function AppLogoMenu({
     if (path.startsWith('/finances')) return 'finances';
     if (path.startsWith('/work')) return 'work';
     if (path.startsWith('/pyt')) return 'pyt';
+    if (path.startsWith('/vedabase')) return 'vedabase';
+    if (path.startsWith('/tag-report')) return 'tagReport';
     return 'calendar';
   })();
 
